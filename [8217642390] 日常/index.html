@@ -283,16 +283,15 @@ function buildCards() {
   `;
   frag.appendChild(bar);
 
-  let lastGroup = 0;
-  data.posts.forEach(post => {
+  let lastMonth = '';
+  [...data.posts].reverse().forEach(post => {
     const ym = getYM(post.create_time);
-    const g = Math.floor(post.floor / 50);
-    if (g > lastGroup) {
+    if (ym !== lastMonth) {
       const sep = document.createElement('div');
       sep.className = 'sep-text';
-      sep.textContent = `── 第 ${g * 50 + 1} 楼 ──`;
+      sep.textContent = `── ${ym} ──`;
       frag.appendChild(sep);
-      lastGroup = g;
+      lastMonth = ym;
     }
 
     const card = document.createElement('div');
