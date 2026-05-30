@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日常 - 贴吧存档</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #f5f5f5;
+    font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #333;
+    line-height: 1.7;
+  }
+  .header {
+    background: linear-gradient(135deg, #4a90d9, #357abd);
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header .meta { font-size: 13px; opacity: .85; margin-top: 4px; }
+  .header .meta span { margin: 0 8px; }
+
+  .layout {
+    display: flex;
+    max-width: 1100px;
+    margin: 0 auto;
+    align-items: flex-start;
+    min-height: calc(100vh - 80px);
+  }
+
+  /* 侧边栏 */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: #fff;
+    border-right: 1px solid #e8e8e8;
+    padding: 16px 12px;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #4a90d9;
+  }
+  .year-group { margin-bottom: 16px; }
+  .year-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: #4a90d9;
+    margin-bottom: 6px;
+  }
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .month-cell {
+    padding: 6px 0;
+    text-align: center;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s;
+    position: relative;
+    background: #f8f9fa;
+    color: #555;
+  }
+  .month-cell:hover { background: #e3edf8; }
+  .month-cell.active {
+    background: #4a90d9;
+    color: #fff;
+    font-weight: 600;
+  }
+  .month-cell .badge {
+    font-size: 10px;
+    color: #999;
+    display: block;
+    margin-top: 1px;
+  }
+  .month-cell.active .badge { color: rgba(255,255,255,.7); }
+  .sidebar .reset-btn {
+    width: 100%;
+    padding: 8px;
+    margin-top: 8px;
+    background: #f0f0f0;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #666;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .sidebar .reset-btn:hover { background: #e0e0e0; }
+
+  /* 主内容 */
+  .main {
+    flex: 1;
+    padding: 12px;
+    min-width: 0;
+  }
+  .thread-author-bar {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4a90d9, #7bb3e8);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .thread-info { flex: 1; }
+  .thread-info .name { font-size: 15px; font-weight: 600; }
+  .thread-info .time { font-size: 12px; color: #999; margin-top: 2px; }
+
+  .post-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px 16px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .post-card.hidden { display: none; }
+  .post-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .post-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c4dff, #b388ff);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .post-author { font-size: 14px; font-weight: 600; color: #4a90d9; }
+  .post-floor { font-size: 12px; color: #bbb; margin-left: auto; }
+  .post-time { font-size: 12px; color: #bbb; margin-left: 8px; }
+  .post-body { font-size: 15px; padding: 0 4px; word-break: break-word; }
+  .post-body p { margin-bottom: 6px; }
+  .post-images {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 10px;
+  }
+  .post-images img {
+    max-width: 100%;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .post-images img:hover { opacity: .9; }
+  .post-images img.single { max-height: 500px; }
+  .post-images img.multi { max-height: 300px; flex: 1 1 200px; object-fit: cover; }
+  .comments { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+  .comment {
+    display: flex; gap: 8px;
+    padding: 8px 0;
+    font-size: 14px;
+  }
+  .comment + .comment { border-top: 1px solid #f5f5f5; }
+  .comment-author { color: #4a90d9; font-weight: 600; white-space: nowrap; }
+  .comment-body { flex: 1; }
+  .comment-time { font-size: 11px; color: #ccc; margin-top: 2px; }
+  .sep-text { text-align: center; padding: 16px 0; font-size: 13px; color: #bbb; }
+  .no-posts { text-align: center; padding: 40px 20px; color: #999; font-size: 15px; }
+  .loading { text-align: center; padding: 60px 20px; color: #999; font-size: 15px; }
+  .filter-info {
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+
+  .modal {
+    display: none;
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,.9);
+    z-index: 999;
+    cursor: zoom-out;
+    align-items: center; justify-content: center;
+  }
+  .modal.show { display: flex; }
+  .modal img { max-width: 95%; max-height: 95%; object-fit: contain; border-radius: 4px; }
+
+  @media (max-width: 700px) {
+    .layout { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      height: auto;
+      position: static;
+      border-right: none;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .month-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 id="title">日常</h1>
+  <div class="meta">
+    <span id="author"></span>
+    <span id="time"></span>
+    <span id="replies"></span>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-title">按时间筛选</div>
+    <div id="calendar"></div>
+    <button class="reset-btn" onclick="resetFilter()">显示全部</button>
+  </div>
+
+  <div class="main" id="main">
+    <div id="filterInfo" class="filter-info"></div>
+    <div id="root">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" onclick="closeModal()">
+  <img id="modal-img" src="" alt="">
+</div>
+
+<script src="data.js"></script>
+<script>
+let data;
+let activeYm = null;
+let renderIndex = 0;
+let allCards = [];
+const BATCH = 100;
+const root = document.getElementById('root');
+
+function load() {
+  try {
+    data = POST_DATA;
+    document.getElementById('title').textContent = data.title;
+    document.getElementById('author').textContent = '楼主：' + data.author;
+    document.getElementById('time').textContent = data.create_time;
+    document.getElementById('replies').textContent = data.reply_count + ' 条回复';
+    buildCards();
+    buildCalendar();
+    renderNextBatch();
+  } catch (e) {
+    root.innerHTML = `<div class="loading">加载失败：${e.message}</div>`;
+  }
+}
+
+function buildCards() {
+  const frag = document.createDocumentFragment();
+
+  const bar = document.createElement('div');
+  bar.className = 'thread-author-bar';
+  bar.innerHTML = `
+    <div class="avatar">${data.author[0]}</div>
+    <div class="thread-info">
+      <div class="name">${esc(data.author)}</div>
+      <div class="time">发布于 ${data.create_time}</div>
+    </div>
+  `;
+  frag.appendChild(bar);
+
+  let lastGroup = 0;
+  data.posts.forEach(post => {
+    const ym = getYM(post.create_time);
+    const g = Math.floor(post.floor / 50);
+    if (g > lastGroup) {
+      const sep = document.createElement('div');
+      sep.className = 'sep-text';
+      sep.textContent = `── 第 ${g * 50 + 1} 楼 ──`;
+      frag.appendChild(sep);
+      lastGroup = g;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'post-card';
+    card.dataset.ym = ym;
+
+    const isOP = post.author === data.author;
+    const initial = post.author[0] || '?';
+    const bg = isOP ? 'linear-gradient(135deg,#4a90d9,#7bb3e8)' : 'linear-gradient(135deg,#7c4dff,#b388ff)';
+
+    const imgsHtml = post.images.map((p, i) =>
+      `<img src="${p}" class="${post.images.length === 1 ? 'single' : 'multi'}" loading="lazy" data-full="${p}">`
+    ).join('');
+
+    const commentsHtml = post.comments.length
+      ? '<div class="comments">' + post.comments.map(c =>
+        `<div class="comment"><span class="comment-author">${esc(c.author)}</span><div class="comment-body"><span>${esc(c.text)}</span><div class="comment-time">${c.create_time}</div></div></div>`
+      ).join('') + '</div>'
+      : '';
+
+    card.innerHTML = `
+      <div class="post-header">
+        <div class="post-avatar" style="background:${bg}">${initial}</div>
+        <span class="post-author">${esc(post.author)}</span>
+        <span class="post-time">${post.create_time}</span>
+        <span class="post-floor">#${post.floor}</span>
+      </div>
+      <div class="post-body">${fmtText(post.text)}</div>
+      ${imgsHtml ? `<div class="post-images">${imgsHtml}</div>` : ''}
+      ${commentsHtml}
+    `;
+    card.style.display = 'none';
+    frag.appendChild(card);
+  });
+
+  const sentinel = document.createElement('div');
+  sentinel.id = 'sentinel';
+  sentinel.style.height = '1px';
+  frag.appendChild(sentinel);
+
+  root.innerHTML = '';
+  root.appendChild(frag);
+  allCards = root.querySelectorAll('.post-card');
+
+  // 点击图片放大
+  root.querySelectorAll('.post-images img').forEach(img => {
+    img.onclick = () => openModal(img.dataset.full);
+  });
+
+  setupObserver();
+}
+
+function renderNextBatch() {
+  const end = Math.min(renderIndex + BATCH, allCards.length);
+  for (let i = renderIndex; i < end; i++) {
+    allCards[i].style.display = '';
+  }
+  renderIndex = end;
+}
+
+let observer = null;
+function setupObserver() {
+  const sentinel = document.getElementById('sentinel');
+  if (!sentinel) return;
+  observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting && renderIndex < allCards.length) {
+      renderNextBatch();
+    }
+  }, { rootMargin: '400px' });
+  observer.observe(sentinel);
+}
+
+function getYM(dateStr) {
+  const p = dateStr.split(' ')[0].split('-');
+  return `${p[0]}-${p[1]}`;
+}
+
+function buildCalendar() {
+  const map = {};
+  data.posts.forEach(p => {
+    const ym = getYM(p.create_time);
+    map[ym] = (map[ym] || 0) + 1;
+  });
+  const sorted = Object.keys(map).sort();
+  const cal = document.getElementById('calendar');
+  cal.innerHTML = '';
+
+  let curYear = '';
+  let group = null;
+
+  sorted.forEach(ym => {
+    const [y, m] = ym.split('-');
+    if (y !== curYear) {
+      curYear = y;
+      group = document.createElement('div');
+      group.className = 'year-group';
+      group.innerHTML = `<div class="year-label">${y}</div><div class="month-grid"></div>`;
+      cal.appendChild(group);
+    }
+    const grid = group.querySelector('.month-grid');
+    const cell = document.createElement('div');
+    cell.className = 'month-cell';
+    cell.dataset.ym = ym;
+    cell.innerHTML = `${parseInt(m)}月 <span class="badge">${map[ym]}条</span>`;
+    cell.onclick = () => filterByMonth(ym);
+    grid.appendChild(cell);
+  });
+}
+
+function filterByMonth(ym) {
+  activeYm = ym;
+  document.querySelectorAll('.month-cell').forEach(c => c.classList.toggle('active', c.dataset.ym === ym));
+  document.querySelectorAll('.sep-text').forEach(s => s.style.display = 'none');
+
+  let count = 0;
+  let first = null;
+  // 先渲染所有帖子再筛选
+  renderIndex = allCards.length;
+  allCards.forEach(c => { c.style.display = ''; const match = c.dataset.ym === ym; c.classList.toggle('hidden', !match); if (match) { count++; if (!first) first = c; } });
+
+  const fi = document.getElementById('filterInfo');
+  fi.textContent = `📅 ${ym}  ·  共 ${count} 条`;
+  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetFilter() {
+  activeYm = null;
+  document.querySelectorAll('.month-cell').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.post-card').forEach(c => { c.classList.remove('hidden'); c.style.display = ''; });
+  document.querySelectorAll('.sep-text').forEach(s => s.style.display = '');
+  document.getElementById('filterInfo').textContent = `全部 ${data.posts.length} 条`;
+  // 如果已经有渲染的卡片，保持显示；否则开始分批渲染
+  if (renderIndex < allCards.length) {
+    renderNextBatch();
+    setupObserver();
+  }
+}
+
+function fmtText(t) {
+  if (!t) return '';
+  return t.split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function openModal(src) {
+  document.getElementById('modal-img').src = src;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+}
+
+load();
+</script>
+</body>
+</html>
